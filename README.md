@@ -1,14 +1,18 @@
 # 🎨 Color Picker
-
-Un color picker de bureau simple, écrit en Python avec Tkinter. Importez une image, cliquez sur n'importe quel pixel, et récupérez sa couleur au format HEX et RGB.
-
+ 
+Un color picker de bureau écrit en Python avec Tkinter. Piquez une couleur depuis une image importée **ou depuis n'importe quel pixel de votre écran**, et récupérez son code au format HEX et RGB.
+ 
 ## Fonctionnalités
-
+ 
 - Import d'une image depuis votre ordinateur (PNG, JPG, etc.)
 - Sélection de la couleur d'un pixel par simple clic
-- Affichage de la couleur piquée sous forme d'un aperçu visuel
+- **Pipette écran** : piquez la couleur de n'importe quel pixel de l'écran, en temps réel (Échap pour valider)
+- **Zoom** centré sur la souris (Ctrl + molette) pour une sélection précise
+- Curseur pipette personnalisé au survol de l'image
 - Codes couleur au format **HEX** et **RGB**
-- Marqueur visuel indiquant le dernier pixel sélectionné
+- Aperçu visuel de la couleur piquée
+- **Historique** des dernières couleurs, cliquables pour les re-sélectionner
+- Copie du code HEX dans le presse-papier en un clic
 
 ## Installation
 
@@ -19,29 +23,28 @@ pip install -r requirements.txt
 ```
 
 ## Utilisation
-
+ 
 Lancez l'application :
-
+ 
 ```bash
 python ColorPicker.py
 ```
-
-Cliquez sur **Select image**, choisissez une image, puis cliquez sur le pixel dont vous voulez connaître la couleur.
-
+ 
+**Depuis une image :** cliquez sur **select image**, choisissez une image, puis cliquez sur le pixel voulu. Utilisez Ctrl + molette pour zoomer.
+ 
+**Depuis l'écran :** cliquez sur **Pick écran**, déplacez la souris n'importe où sur l'écran, puis appuyez sur Échap pour figer la couleur.
+ 
 ## Technologies
-
+ 
 - [Python 3](https://www.python.org/)
 - [Tkinter](https://docs.python.org/3/library/tkinter.html) — interface graphique
 - [Pillow](https://python-pillow.org/) — manipulation d'images
-
-## À venir (v2)
-
-- Zoom sur l'image pour une sélection plus précise
-- Curseur qui suit la souris en temps réel
-- Pipette permettant de piquer n'importe quel pixel de l'écran
-- Historique des couleurs piquées
-- Copie automatique du code couleur dans le presse-papier
-
+- [PyAutoGUI](https://pyautogui.readthedocs.io/) — capture de la couleur des pixels de l'écran
+## À venir
+ 
+- Conversion vers d'autres formats de couleur (HSL, CMYK)
+- Export d'une palette de couleurs
+- Version exécutable (.exe) lançable sans Python
 ## Auteur
-
-Créé par [Diego2Crocs](https://github.com/Diego2Crocs) dans le cadre de mon apprentissage python.
+ 
+Créé par [Diego2Crocs](https://github.com/Diego2Crocs) dans le cadre de mon apprentissage de Python.

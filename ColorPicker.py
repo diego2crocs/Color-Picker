@@ -1,4 +1,5 @@
 import tkinter as tk
+import pyautogui
 from tkinter import filedialog as fd
 from PIL import Image, ImageTk
 
@@ -15,6 +16,7 @@ class ColorPickerApp:
             bg="#2b2b2b", fg="white"
         )
         self.title_label.pack(pady=10)
+        self.history = []
         self.picker_button = tk.Button(
             self.root,
             text="select image",
@@ -30,8 +32,21 @@ class ColorPickerApp:
         self.picker_button.pack(pady=10)
         self.picker_button.bind("<Enter>", self.on_enter)
         self.picker_button.bind("<Leave>", self.on_leave)
+        self.screen_button = tk.Button(
+            self.root,
+            text="Pick écran",
+            command=self.start_screen_pick,
+            bg="#4a9eff", fg="white",
+            font=("Arial", 11, "bold"),
+            padx=15, pady=8, relief="flat", cursor="hand2",
+            activebackground="#3a8eef"
+        )
+        self.screen_button.pack(pady=5)
+        self.root.bind("<Escape>", lambda event: self.stop_screen_pick())
         self.info_frame = tk.Frame(self.root, bg="#2b2b2b")
         self.info_frame.pack(pady=10)
+        self.history_frame = tk.Frame(self.root, bg="#2b2b2b")
+        self.history_frame.pack(pady=10)
         self.color_box = tk.Label(
             self.info_frame, width=10, height=3,
             borderwidth=1, relief="solid", bg="#cccccc"
@@ -96,6 +111,7 @@ class ColorPickerApp:
         self.current_hex = hex_code
         self.color_box.config(bg=hex_code)
         self.color_text.config(text=f"HEX:\t{hex_code}\nRGB:\t({r}, {g}, {b})")
+        self.update_history(hex_code)
 
     def on_enter(self, event):
         self.picker_button.config(bg="#3a8eef")
@@ -135,6 +151,49 @@ class ColorPickerApp:
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, anchor="nw", image=self.imgtk)
         self.canvas.config(scrollregion=(0, 0, new_width, new_height))
+
+    def start_screen_pick(self):
+        if hasattr(self, "after_id") and self.after_id:
+            return
+        self.screen_button.config(text="Capture... (Échap pour arrêter)")
+        self.screen_loop()
+
+    def screen_loop(self):
+        x, y = pyautogui.position()
+        r, g, b = pyautogui.pixel(x, y)
+        hex_code = rgb_to_hex(r, g, b)
+        self.current_hex = hex_code
+        self.color_box.config(bg=hex_code)
+        self.color_text.config(text=f"HEX\t{hex_code}\nRGB\t({r}, {g}, {b})")
+        self.after_id = self.root.after(50, self.screen_loop)
+
+    def stop_screen_pick(self):
+        if hasattr(self, "after_id") and self.after_id:
+            self.root.after_cancel(self.after_id)
+            self.after_id = None
+        self.screen_button.config(text="Pick écran")
+        if self.current_hex:
+            self.update_history(self.current_hex)
+
+    def update_history(self, hex_code):
+        self.history.insert(0, hex_code)
+        self.history = self.history[:8]
+        for widget in self.history_frame.winfo_children():
+            widget.destroy()
+        for color in self.history:
+            square = tk.Label(
+                self.history_frame, width=4, height=2,
+                bg=color, borderwidth=1, relief="solid", cursor="hand2"
+            )
+            square.pack(side="left", padx=3)
+            square.bind("<Button-1>", lambda event, c=color: self.select_from_history(c))
+
+    def select_from_history(self, hex_code):
+        self.current_hex = hex_code
+        self.color_box.config(bg=hex_code)
+        self.color_text.config(text=f"HEX:\t{hex_code}")
+        self.root.clipboard_clear()
+        self.root.clipboard_append(hex_code)
 
 
 def rgb_to_hex(r, g, b):
