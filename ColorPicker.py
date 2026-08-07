@@ -61,15 +61,18 @@ class ColorPickerApp:
             return
         if hasattr(self, "canvas"):
             self.canvas.destroy()
+
         img = Image.open(fn).convert("RGB")
-        imgtk = ImageTk.PhotoImage(img)
-        self.canvas = tk.Canvas(self.root, width=img.width, height=img.height, cursor="@pipette.cur")
+        self.original_img = img
+        self.zoom = 1.0
+        self.canvas = tk.Canvas(
+            self.root, width=600, height=400,
+            cursor="@pipette.cur", bg="#1a1a1a"
+            )
         self.canvas.pack()
-        self.canvas.create_image(0, 0, anchor="nw", image=imgtk)
-        self.canvas.create_oval(0, 0, 0, 0, outline="red", width=2)
-        self.canvas.image = imgtk
-        self.canvas.pil_image = img
         self.canvas.bind("<Button-1>", self.on_click)
+        self.canvas.bind("<Control-MouseWheel>", self.on_zoom)
+        self.redraw()
 
     def select_image(self):
         filetypes = (("png", "*.png"), ("all files", "*.*"))
@@ -81,22 +84,18 @@ class ColorPickerApp:
         return filename
 
     def on_click(self, event):
-        img = event.widget.pil_image
-        couleur = img.getpixel((event.x, event.y))
+        canvas_x = self.canvas.canvasx(event.x)
+        canvas_y = self.canvas.canvasy(event.y)
+        real_x = int(canvas_x / self.zoom)
+        real_y = int(canvas_y / self.zoom)
+        if not (0 <= real_x < self.original_img.width and 0 <= real_y < self.original_img.height):
+            return
+        couleur = self.original_img.getpixel((real_x, real_y))
         r, g, b = couleur
         hex_code = rgb_to_hex(r, g, b)
         self.current_hex = hex_code
         self.color_box.config(bg=hex_code)
         self.color_text.config(text=f"HEX:\t{hex_code}\nRGB:\t({r}, {g}, {b})")
-        canvas = event.widget
-        if hasattr(canvas, "oval"):
-            canvas.delete(canvas.oval)
-        rayon = 5
-        canvas.oval = canvas.create_oval(
-            event.x - rayon, event.y - rayon,
-            event.x + rayon, event.y + rayon,
-            outline="red", width=2
-        )
 
     def on_enter(self, event):
         self.picker_button.config(bg="#3a8eef")
@@ -110,6 +109,32 @@ class ColorPickerApp:
             self.root.clipboard_append(self.current_hex)
             self.copy_button.config(text="✓")
             self.root.after(1000, lambda: self.copy_button.config(text="📋"))
+
+    def on_zoom(self, event):
+        canvas_x = self.canvas.canvasx(event.x)
+        canvas_y = self.canvas.canvasy(event.y)
+        img_x = canvas_x / self.zoom
+        img_y = canvas_y / self.zoom
+        if event.delta > 0:
+            self.zoom *= 1.1
+        else:
+            self.zoom /= 1.1
+        self.redraw()
+        new_canvas_x = img_x * self.zoom
+        new_canvas_y = img_y * self.zoom
+        self.canvas.xview_moveto((new_canvas_x - event.x) / (self.original_img.width * self.zoom))
+        self.canvas.yview_moveto((new_canvas_y - event.y) / (self.original_img.height * self.zoom))
+
+    def redraw(self):
+        new_width = int(self.original_img.width * self.zoom)
+        new_height = int(self.original_img.height * self.zoom)
+
+        resized = self.original_img.resize((new_width, new_height))
+        self.imgtk = ImageTk.PhotoImage(resized)
+
+        self.canvas.delete("all")
+        self.canvas.create_image(0, 0, anchor="nw", image=self.imgtk)
+        self.canvas.config(scrollregion=(0, 0, new_width, new_height))
 
 
 def rgb_to_hex(r, g, b):
